@@ -1,0 +1,24 @@
+{
+  "name": "nsid-oidc-provider",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NSID — Self-Hosted Enterprise OpenID Connect (OIDC) 1.0 & OAuth 2.1 Identity Provider",
+  "workspaces": [
+    "packages/server",
+    "packages/web",
+    "packages/demo-client"
+  ],
+  "scripts": {
+    "dev:server": "npm --workspace=@nsid/server run dev",
+    "dev:web": "npm --workspace=@nsid/web run dev",
+    "dev:demo": "npm --workspace=@nsid/demo-client run dev",
+    "build": "npm --workspace=@nsid/web run build && npm --workspace=@nsid/server run build && npm --workspace=@nsid/demo-client run build",
+    "start": "npm --workspace=@nsid/server run start",
+    "start:demo": "npm --workspace=@nsid/demo-client run start",
+    "test": "npm --workspace=@nsid/server run test",
+    "typecheck": "npm --workspace=@nsid/server run typecheck && npm --workspace=@nsid/web run typecheck && npm --workspace=@nsid/demo-client run typecheck"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

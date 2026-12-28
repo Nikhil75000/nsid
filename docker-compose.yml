@@ -1,0 +1,108 @@
+# ==============================================================================
+# NSID High-Availability Multi-Node Cluster (Nginx LB + 2x OIDC + Postgres + Redis)
+# Run with: docker compose up --build
+# ==============================================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nsid
+      POSTGRES_USER: nsid
+      POSTGRES_PASSWORD: nsid_change_me_in_prod
+    volumes:
+      - nsid_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nsid -d nsid"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - nsid_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  oidc-1:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment: &oidc_env
+      PROVIDER_NAME: NSID
+      PROVIDER_TAGLINE: Universal Identity & OpenID Connect Provider
+      ISSUER_URL: http://localhost:8080
+      NODE_ENV: production
+      PORT: 4000
+      HOST: 0.0.0.0
+      INSTANCE_ID: nsid-node-1
+      TRUST_PROXY: "true"
+      MASTER_ENCRYPTION_KEY: "${MASTER_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}"
+      DB_DRIVER: postgres
+      DATABASE_URL: postgresql://nsid:nsid_change_me_in_prod@postgres:5432/nsid
+      CACHE_DRIVER: redis
+      REDIS_URL: redis://redis:6379
+      ALLOW_REGISTRATION: "true"
+      ALLOW_SELF_SERVICE_DEVELOPERS: "true"
+      BOOTSTRAP_ADMIN_EMAIL: admin@nsid.local
+      BOOTSTRAP_ADMIN_PASSWORD: Admin@NSID2026!
+      BOOTSTRAP_DEMO_CLIENT: "true"
+      DEMO_CLIENT_ORIGIN: http://localhost:4100
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  oidc-2:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *oidc_env
+      INSTANCE_ID: nsid-node-2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - oidc-1
+      - oidc-2
+
+  demo-client:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    command: ["node", "packages/demo-client/dist/index.js"]
+    ports:
+      - "4100:4100"
+    environment:
+      PROVIDER_NAME: NSID
+      DEMO_PORT: 4100
+      PUBLIC_ISSUER_URL: http://localhost:8080
+      INTERNAL_ISSUER_URL: http://nginx
+      DEMO_CLIENT_ORIGIN: http://localhost:4100
+    depends_on:
+      - nginx
+
+volumes:
+  nsid_pg_data:
+  nsid_redis_data:
