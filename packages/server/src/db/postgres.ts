@@ -49,11 +49,19 @@ export class PostgresAdapter implements DbAdapter {
   private readonly pool: Pool;
 
   constructor(databaseUrl: string) {
+    const needsSsl =
+      process.env.DB_SSL === 'true' ||
+      databaseUrl.includes('sslmode=require') ||
+      databaseUrl.includes('neon.tech') ||
+      databaseUrl.includes('supabase.co') ||
+      databaseUrl.includes('render.com');
+
     this.pool = new pg.Pool({
       connectionString: databaseUrl,
       max: 20,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 10_000,
+      ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
     });
   }
 

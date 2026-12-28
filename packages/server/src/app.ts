@@ -96,13 +96,19 @@ export async function buildApp(config: AppConfig): Promise<BuiltServer> {
 
   await app.register(fastifyCors, {
     origin: (origin, cb) => {
-      // OIDC protocol endpoints (.well-known, jwks, token, userinfo) are public/cross-origin friendly;
-      // browser session APIs rely on same-origin + CSRF token.
       if (!origin) return cb(null, true);
-      if (origin === config.issuerUrl || origin === 'http://localhost:5173' || origin === 'http://127.0.0.1:5173') {
+      if (origin === config.issuerUrl) return cb(null, true);
+      if (
+        config.nodeEnv !== 'production' &&
+        (origin === 'http://localhost:5173' ||
+          origin === 'http://127.0.0.1:5173' ||
+          origin === config.demoClientOrigin)
+      ) {
         return cb(null, true);
       }
-      return cb(null, true);
+      // Public OIDC endpoints set explicit Access-Control-Allow-Origin headers individually;
+      // deny cross-origin credentialed requests to /api/* in production.
+      return cb(null, false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],

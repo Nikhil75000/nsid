@@ -1,0 +1,49 @@
+# ==============================================================================
+# NSID — 1-Click Render Blueprint (Free Tier Web Service + External Free Postgres)
+# Connect this repo in Render Dashboard -> New -> Blueprint
+# ==============================================================================
+services:
+  - type: web
+    name: nsid-oidc-provider
+    runtime: docker
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /readyz
+    envVars:
+      - key: PROVIDER_NAME
+        value: NSID
+      - key: PROVIDER_TAGLINE
+        value: Universal Identity & OpenID Connect Provider
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "true"
+      - key: REQUIRE_HTTPS_REDIRECT_URIS
+        value: "true"
+      - key: ALLOW_REGISTRATION
+        value: "true"
+      - key: ALLOW_SELF_SERVICE_DEVELOPERS
+        value: "true"
+      - key: BOOTSTRAP_DEMO_CLIENT
+        value: "false"
+      - key: DB_DRIVER
+        value: postgres
+      - key: DB_SSL
+        value: "true"
+      - key: CACHE_DRIVER
+        value: memory
+      - key: MASTER_ENCRYPTION_KEY
+        generateValue: true
+      - key: ISSUER_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        value: admin@nsid.local
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
